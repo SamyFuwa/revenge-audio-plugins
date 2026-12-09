@@ -1,0 +1,8 @@
+{
+  "name": "Audio como Nota de Voz",
+  "description": "Envía un archivo de audio suelto (sin texto) como nota de voz de Discord, con duración y forma de onda.",
+  "authors": [{ "name": "SamyFuwa", "id": "0" }],
+  "main": "index.js",
+  "vendetta": { "icon": "voice_bar_mute_off" },
+  "hash": ""
+}

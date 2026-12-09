@@ -156,14 +156,241 @@
     return base64(out);
   }
 
+  // --- Marcado del mensaje como nota de voz (puro, testeable en Node) ---
+  var VOICE_FLAG = 8192; // 1 << 13
+  var AUDIO_RE = /\.(ogg|opus|mp3|m4a|wav|aac|flac|amr|3gp)$/i;
+
+  // Forma de onda genérica (64 bins) para cuando no se pudo leer el archivo.
+  var DEFAULT_WAVEFORM = (function () {
+    var w = new Uint8Array(64);
+    for (var i = 0; i < 64; i++) w[i] = Math.round(70 + 60 * Math.abs(Math.sin(i * 0.45)));
+    return base64(w);
+  })();
+
+  function extOf(name) {
+    var m = /\.([^.\/\\]+)$/.exec(String(name || ""));
+    return m ? m[1].toLowerCase() : "";
+  }
+
+  function isAudioName(name) {
+    return typeof name === "string" && AUDIO_RE.test(name);
+  }
+
+  // Discord llama a sus notas de voz "voice-message.ogg"; .opus es el mismo contenedor Ogg.
+  function voiceName(name) {
+    var e = extOf(name);
+    if (e === "opus") e = "ogg";
+    return "voice-message" + (e ? "." + e : "");
+  }
+
+  // Devuelve el body nuevo (string) o null si no hay que tocar nada.
+  function injectVoiceFlags(bodyStr, metaByName, enabled) {
+    if (!enabled || typeof bodyStr !== "string") return null;
+    try {
+      var body = JSON.parse(bodyStr);
+      if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+      var atts = body.attachments;
+      if (!Array.isArray(atts) || atts.length !== 1) return null;
+      if (body.content && String(body.content).trim() !== "") return null;
+      var att = atts[0];
+      if (!att || typeof att !== "object" || !isAudioName(att.filename)) return null;
+
+      var name = att.filename;
+      var meta = metaByName && typeof metaByName.get === "function" ? metaByName.get(name) : undefined;
+      if (meta && typeof metaByName["delete"] === "function") metaByName["delete"](name);
+
+      var dur = meta && typeof meta.duration === "number" && isFinite(meta.duration) && meta.duration > 0
+        ? meta.duration
+        : DEFAULT_DURATION;
+      body.flags = (body.flags | 0) | VOICE_FLAG;
+      att.duration_secs = dur;
+      att.waveform = (meta && typeof meta.waveform === "string" && meta.waveform) || DEFAULT_WAVEFORM;
+      att.filename = voiceName(name);
+      return JSON.stringify(body);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // --- Runtime de Revenge (solo dentro de funciones: `vendetta` no existe en Node) ---
+  var MAX_META = 20;
+  var metaByName = new Map();
+  var unpatches = [];
+
+  function log(kind, args) {
+    try {
+      var l = vendetta.logger;
+      (l[kind] || l.log).apply(l, ["[AudioComoNotaDeVoz]"].concat(Array.prototype.slice.call(args)));
+    } catch (e) {}
+  }
+  function info() { log("log", arguments); }
+  function error() { log("error", arguments); }
+
+  function isEnabled() {
+    try { return vendetta.plugin.storage.enabled !== false; } catch (e) { return false; }
+  }
+
+  function rememberMeta(name, meta) {
+    metaByName["delete"](name);
+    metaByName.set(name, meta);
+    while (metaByName.size > MAX_META) metaByName["delete"](metaByName.keys().next().value);
+  }
+
+  // Lee el archivo local y guarda {duration, waveform}. Si algo falla, no guarda nada.
+  function collectMeta(item, readFetch) {
+    if (!item || typeof item !== "object") return;
+    var name = typeof item.filename === "string" ? item.filename : typeof item.name === "string" ? item.name : null;
+    if (!isAudioName(name)) return;
+    var uri = item.uri || item.originalUri;
+    if (typeof uri !== "string" || !uri) return;
+    try {
+      Promise.resolve(readFetch(uri))
+        .then(function (r) { return r.arrayBuffer(); })
+        .then(function (buf) {
+          var bytes = new Uint8Array(buf);
+          if (!bytes.length) return;
+          var d = audioDuration(bytes, extOf(name));
+          rememberMeta(name, { duration: d == null ? DEFAULT_DURATION : d, waveform: fakeWaveform(bytes, 64) });
+        })
+        ["catch"](function (e) { error("no se pudo leer el audio:", e); });
+    } catch (e) {
+      error("collectMeta:", e);
+    }
+  }
+
+  function patchUpload(method, readFetch) {
+    try {
+      var mod = vendetta.metro.findByProps(method);
+      if (!mod) return;
+      unpatches.push(vendetta.patcher.before(method, mod, function (args) {
+        try {
+          if (!isEnabled()) return;
+          var up = args && args[0];
+          if (!up || typeof up !== "object") return;
+          var items = Array.isArray(up.items) ? up.items : [up];
+          for (var i = 0; i < items.length; i++) collectMeta(items[i], readFetch);
+        } catch (e) {
+          error(method + " patch:", e);
+        }
+      }));
+    } catch (e) {
+      error("no se pudo parchear " + method + ":", e);
+    }
+  }
+
+  function isMessagesUrl(url) {
+    return typeof url === "string" && /\/channels\/\d+\/messages(\?.*)?$/.test(url);
+  }
+
+  function rewrite(body) {
+    return injectVoiceFlags(body, metaByName, isEnabled());
+  }
+
+  function patchFetch() {
+    var orig = globalThis.fetch;
+    if (typeof orig !== "function") return orig;
+    globalThis.fetch = function (input, init) {
+      try {
+        var url = typeof input === "string" ? input : input && input.url;
+        var method = (init && init.method) || (input && typeof input === "object" && input.method) || "GET";
+        if (init && typeof init.body === "string" && String(method).toUpperCase() === "POST" && isMessagesUrl(url)) {
+          var nb = rewrite(init.body);
+          if (nb) init = Object.assign({}, init, { body: nb });
+        }
+      } catch (e) {
+        error("fetch patch:", e);
+      }
+      return orig.call(this, input, init);
+    };
+    unpatches.push(function () { globalThis.fetch = orig; });
+    return orig;
+  }
+
+  function patchXHR() {
+    var proto = globalThis.XMLHttpRequest && globalThis.XMLHttpRequest.prototype;
+    if (!proto) return;
+    var origOpen = proto.open, origSend = proto.send;
+    proto.open = function (method, url) {
+      try { this.__aav_method = method; this.__aav_url = url; } catch (e) {}
+      return origOpen.apply(this, arguments);
+    };
+    proto.send = function (body) {
+      try {
+        if (typeof body === "string" && String(this.__aav_method).toUpperCase() === "POST" && isMessagesUrl(this.__aav_url)) {
+          var nb = rewrite(body);
+          if (nb) return origSend.call(this, nb);
+        }
+      } catch (e) {
+        error("xhr patch:", e);
+      }
+      return origSend.apply(this, arguments);
+    };
+    unpatches.push(function () { proto.open = origOpen; proto.send = origSend; });
+  }
+
+  function onLoad() {
+    try {
+      var storage = vendetta.plugin.storage;
+      if (storage.enabled === undefined || storage.enabled === null) storage.enabled = true;
+    } catch (e) {
+      error("storage:", e);
+    }
+    var readFetch;
+    try { readFetch = patchFetch(); } catch (e) { error("patchFetch:", e); }
+    try { patchXHR(); } catch (e) { error("patchXHR:", e); }
+    if (typeof readFetch !== "function") readFetch = function (u) { return globalThis.fetch(u); };
+    patchUpload("uploadLocalFiles", readFetch);
+    patchUpload("CloudUpload", readFetch);
+    info("cargado,", unpatches.length, "parches");
+  }
+
+  function onUnload() {
+    while (unpatches.length) {
+      try { unpatches.pop()(); } catch (e) {}
+    }
+    metaByName.clear();
+  }
+
+  function Settings() {
+    var React = vendetta.metro.common.React;
+    var RN = vendetta.metro.common.ReactNative;
+    var Forms = vendetta.ui.components.Forms;
+    var storage = vendetta.plugin.storage;
+    vendetta.storage.useProxy(storage);
+    var leading;
+    try {
+      if (Forms.FormIcon) {
+        leading = React.createElement(Forms.FormIcon, { source: vendetta.ui.assets.getAssetIDByName("voice_bar_mute_off") });
+      }
+    } catch (e) {}
+    return React.createElement(
+      RN.ScrollView,
+      null,
+      React.createElement(Forms.FormSwitchRow, {
+        label: "Enviar audios sueltos como nota de voz",
+        subLabel: "Escribe algo en el mensaje para mandarlo como archivo normal",
+        leading: leading,
+        value: storage.enabled !== false,
+        onValueChange: function (v) { storage.enabled = v; }
+      })
+    );
+  }
+
   var api = {
     DEFAULT_DURATION: DEFAULT_DURATION,
+    DEFAULT_WAVEFORM: DEFAULT_WAVEFORM,
     audioDuration: audioDuration,
     fakeWaveform: fakeWaveform,
-    base64: base64
+    base64: base64,
+    isAudioName: isAudioName,
+    voiceName: voiceName,
+    injectVoiceFlags: injectVoiceFlags,
+    onLoad: onLoad,
+    onUnload: onUnload,
+    settings: Settings
   };
 
-  if (typeof process === "object" && process.versions && process.versions.node) {
+  if (typeof process === "object" && process.versions && process.versions.node && typeof module === "object") {
     module.exports = api;
   }
   return api;
