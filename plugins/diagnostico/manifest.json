@@ -1,0 +1,15 @@
+{
+  "name": "Diagnóstico (temporal)",
+  "description": "Plugin temporal: apunta cómo está montado el menú del + y la subida de archivos, para hacer el botón de audio. No cambia nada.",
+  "authors": [
+    {
+      "name": "SamyFuwa",
+      "id": "0"
+    }
+  ],
+  "main": "index.js",
+  "vendetta": {
+    "icon": "ic_search"
+  },
+  "hash": "9a6a811ce86a7422797dbe2ba99417b85cd8858e24a87bb5f3b890927f16b8f3"
+}
