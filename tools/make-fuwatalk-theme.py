@@ -5,6 +5,7 @@ Paleta copiada de VRCTranslator/vrct/ui/theme.py (rosa, lavanda y celeste sobre 
 """
 
 import json
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -18,7 +19,7 @@ LAVENDER = "#A99BFF"
 SKY = "#6FD3FF"
 INK = "#2B1B57"
 ACCENT = "#C3A6FF"
-BG = "#1B1433"
+BG = "#21143A"  # morado noche con un punto de rosa
 PANEL = "#2A2049"
 PANEL2 = "#372B5E"
 BORDER = "#51417F"
@@ -27,7 +28,7 @@ MUTED = "#C0B4E2"
 DANGER = "#FF86A6"
 OK = "#82EBB9"
 WARN = "#FFD27F"
-DEEP = "#140F28"  # algo más oscuro que BG, para la barra de servidores
+DEEP = "#1A0F2E"  # algo más oscuro que BG, para la barra de servidores
 
 
 def rgb(h):
@@ -136,7 +137,34 @@ def modern_colors():
     recolor = recolor_factory(colors)
     sem = {k: [recolor(v[0])] for k, v in sem_t.items() if v and isinstance(v[0], str)}
     raw_out = {k: recolor(v) for k, v in raw_t.items() if isinstance(v, str)}
+    # Los grises base (NEUTRAL_n) y los blancos translúcidos (OPACITY_n) son los del texto:
+    # en el theme de origen están teñidos, así que aquí se fuerzan a la escala neutra / blanco.
+    for k, v in raw_t.items():
+        base, a = split_alpha(v) if isinstance(v, str) else (None, "")
+        if base and re.fullmatch(r"NEUTRAL_\d+", k):
+            raw_out[k] = neutral_by_step(int(k.split("_")[1]))
+        elif base and re.fullmatch(r"OPACITY_\d+", k):
+            raw_out[k] = TEXT + a
+    # Textos que la conversión dejó en rosa: blancos, salvo los que deben destacar.
+    for k, v in sem.items():
+        if v[0][:7].upper() == PINK and re.search(r"TEXT|HEADING|NAME", k) and not re.search(r"BRAND|MENTION|CODE", k):
+            sem[k] = [TEXT + v[0][7:]]
     return sem, raw_out
+
+
+def neutral_by_step(n):
+    """NEUTRAL_1 es casi blanco y NEUTRAL_100 casi negro: se reparte sobre la escala de FuwaTalk."""
+    ramp = NEUTRAL_RAMP[::-1]  # de TEXT a DEEP
+    t = max(0.0, min(1.0, (n - 1) / 99)) * (len(ramp) - 1)
+    i = min(int(t), len(ramp) - 2)
+    return mix(ramp[i], ramp[i + 1], t - i)
+
+
+def neutral_of(base):
+    """Pasa un gris por luminosidad a la escala neutra de FuwaTalk (claro → texto, oscuro → fondo)."""
+    l = hsl(base)[2]
+    i = min(len(NEUTRAL_RAMP) - 1, max(0, round(l * (len(NEUTRAL_RAMP) - 1))))
+    return NEUTRAL_RAMP[i]
 
 
 def modern_overrides():
@@ -301,13 +329,17 @@ def background():
     w, h = 540, 1170
     img = Image.new("RGB", (w, h))
     px = img.load()
-    stops = [(0.0, rgb("#2B1A45")), (0.5, rgb(BG)), (1.0, rgb("#152743"))]
+    stops = [(0.0, rgb("#4A2052")), (0.5, rgb(BG)), (1.0, rgb("#3A1D4F"))]
     for y in range(h):
         for x in range(w):
             t = (x / w + y / h) / 2
             (t0, c0), (t1, c1) = (stops[0], stops[1]) if t <= 0.5 else (stops[1], stops[2])
             u = (t - t0) / (t1 - t0)
-            px[x, y] = tuple(round(a + (b - a) * u) for a, b in zip(c0, c1))
+            c = [a + (b - a) * u for a, b in zip(c0, c1)]
+            # brillo rosa suave arriba a la derecha
+            d = ((x / w - 0.85) ** 2 + (y / h - 0.12) ** 2) ** 0.5
+            g = max(0.0, 1 - d / 0.55) ** 2 * 0.28
+            px[x, y] = tuple(round(a + (p - a) * g) for a, p in zip(c, rgb(PINK)))
     return img
 
 
