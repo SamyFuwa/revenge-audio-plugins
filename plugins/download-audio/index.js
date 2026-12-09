@@ -22,6 +22,36 @@
     return null;
   }
 
+  var GROUP_KEY = "descargar-audio";
+
+  // Inserta las filas en el menú de pulsación larga. Menú nuevo (grupos ActionSheetRowGroup):
+  // un grupo propio tras el primero. Menú antiguo (ButtonRow): filas al final.
+  // deps: { findInReactTree, makeGroup(rows), warn? }
+  function insertRows(tree, rows, deps) {
+    var find = deps.findInReactTree;
+    var groups = find(tree, function (n) {
+      return Array.isArray(n) && n.length > 0 && n[0] && n[0].type && n[0].type.name === "ActionSheetRowGroup";
+    });
+    if (Array.isArray(groups)) {
+      for (var i = 0; i < groups.length; i++) if (groups[i] && groups[i].key === GROUP_KEY) return tree;
+      groups.splice(Math.min(1, groups.length), 0, deps.makeGroup(rows));
+      return tree;
+    }
+    var buttons = find(tree, function (n) {
+      return Array.isArray(n) && n.length > 0 && n[0] && n[0].type && n[0].type.name === "ButtonRow";
+    });
+    if (Array.isArray(buttons)) {
+      for (var j = 0; j < rows.length; j++) {
+        var dup = false;
+        for (var k = 0; k < buttons.length; k++) if (buttons[k] && rows[j] && buttons[k].key === rows[j].key) dup = true;
+        if (!dup) buttons.push(rows[j]);
+      }
+      return tree;
+    }
+    if (deps.warn) deps.warn("no se encontró dónde añadir las filas en el menú");
+    return tree;
+  }
+
   // --- Runtime de Revenge (solo dentro de funciones: `vendetta` no existe en Node) ---
   var unpatches = [];
 
@@ -119,6 +149,13 @@
     };
   }
 
+  function makeGroup(React, rows) {
+    var mod = vendetta.metro.findByProps("ActionSheetRow");
+    var Group = mod && mod.ActionSheetRow && mod.ActionSheetRow.Group;
+    if (!Group) Group = vendetta.metro.common.ReactNative.View;
+    return React.createElement.apply(React, [Group, { key: GROUP_KEY }].concat(rows));
+  }
+
   function patchMenu() {
     var ActionSheet = vendetta.metro.findByProps("openLazy", "hideActionSheet");
     if (!ActionSheet) { error("no se encontró ActionSheet"); return; }
@@ -126,31 +163,33 @@
     unpatches.push(vendetta.patcher.before("openLazy", ActionSheet, function (ctx) {
       try {
         var component = ctx[0], name = ctx[1], data = ctx[2];
-        var message = data && data.message;
-        if (name !== "MessageLongPressActionSheet" || !message) return;
-        var att = audioAttachment(message);
-        if (!att || !component || typeof component.then !== "function") return;
-        component.then(function (instance) {
+        if (typeof name !== "string" || name.indexOf("MessageLongPress") === -1) return;
+        var message = data && (data.message || (data.props && data.props.message));
+        if (!message || !audioAttachment(message) || !component) return;
+        Promise.resolve(component).then(function (instance) {
           try {
-            var unpatch = vendetta.patcher.after("default", instance, function (args, tree) {
+            // Según la versión, el componente está en instance.default o en instance.default.type (memo).
+            var target = null, prop = null;
+            if (instance && typeof instance.default === "function") { target = instance; prop = "default"; }
+            else if (instance && instance.default && typeof instance.default.type === "function") { target = instance.default; prop = "type"; }
+            if (!target) { error("forma del menú no soportada"); return; }
+            var unpatch = vendetta.patcher.after(prop, target, function (args, tree) {
               try {
                 React.useEffect(function () { return function () { unpatch(); }; }, []);
                 // Usa el mensaje de este render, no el del closure, por si el parche sigue vivo en otra hoja.
                 var props = args && args[0];
-                var current = (props && props.message) || message;
+                var current = (props && (props.message || (props.props && props.props.message))) || message;
                 var shown = audioAttachment(current);
                 if (!shown) return tree;
-                var buttons = vendetta.utils.findInReactTree(tree, function (x) {
-                  return x && x[0] && x[0].type && x[0].type.name === "ButtonRow";
+                var rows = [
+                  makeRow(React, "Descargar audio", "ic_download_24px", onDownload(shown)),
+                  makeRow(React, "Copiar enlace del audio", "copy", onCopy(shown))
+                ];
+                insertRows(tree, rows, {
+                  findInReactTree: vendetta.utils.findInReactTree,
+                  makeGroup: function (r) { return makeGroup(React, r); },
+                  warn: function (m) { error(m); }
                 });
-                if (!Array.isArray(buttons)) return tree;
-                var already = false;
-                for (var i = 0; i < buttons.length; i++) {
-                  if (buttons[i] && (buttons[i].key === "ic_download_24px" || buttons[i].key === "copy")) already = true;
-                }
-                if (already) return tree;
-                buttons.push(makeRow(React, "Descargar audio", "ic_download_24px", onDownload(shown)));
-                buttons.push(makeRow(React, "Copiar enlace del audio", "copy", onCopy(shown)));
               } catch (e) {
                 error("menú:", e);
               }
@@ -180,6 +219,7 @@
 
   var api = {
     audioAttachment: audioAttachment,
+    insertRows: insertRows,
     onLoad: onLoad,
     onUnload: onUnload
   };
