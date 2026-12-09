@@ -5,13 +5,17 @@
   // el menú del "+" y cómo sube Discord los archivos, para poder hacer el botón de audio.
   // Nunca guarda contenido: de los textos solo apunta la longitud (salvo tipos MIME y nombres de componentes).
 
-  var RE = /pick|document|attach|upload|media|file|voice|audio|launch|choose|gallery|camera/i;
+  // v2: más estricto (la v1 se llenaba de "Profiler") y escucha los eventos internos de Discord.
+  var RE = /^(?!.*(profil|scale|launchdarkly|latch)).*(picker|pickfile|pickdocument|pickmedia|document(?!_)|attach(?!nativeevent)|upload(?!_)|chooseFile|selectFile|launchImage|launchCamera|voicemessage|sendvoice|addFile|readFile)/i;
+  var FLUX_RE = /UPLOAD|ATTACH|FILE|MEDIA|PICKER|DRAWER|KEYBOARD|ACTION_SHEET|VOICE_MESSAGE|CHAT_INPUT/;
+  var NAME_RE = /ChatInput|Attachment|Upload|MediaKeyboard|MediaPicker|Drawer|FilePicker|Gallery/;
   var report = [];
   var unpatches = [];
   var seenSheets = {};
+  var fluxSeen = {};
 
   function add(line) {
-    if (report.length < 600) report.push(String(line));
+    if (report.length < 900) report.push(String(line));
   }
 
   function typeName(t) {
@@ -87,6 +91,64 @@
     add("(" + found + " módulos)");
   }
 
+  function scanNames() {
+    add("== Componentes por nombre ==");
+    var found = 0;
+    try {
+      vendetta.metro.findAll(function (m) {
+        try {
+          if (found >= 60 || !m) return false;
+          var n = (typeof m === "function" && (m.displayName || m.name)) ||
+            (m.type && (m.type.displayName || m.type.name)) || (m.render && (m.render.displayName || m.render.name)) || "";
+          if (n && NAME_RE.test(n)) { found++; add(n); }
+        } catch (e) {}
+        return false;
+      });
+    } catch (e) { add("error nombres: " + e); }
+  }
+
+  // Eventos de Discord: al tocar el + o adjuntar algo, Discord suele mandar acciones con estos nombres.
+  function hookFlux() {
+    try {
+      var FD = vendetta.metro.common.FluxDispatcher;
+      unpatches.push(vendetta.patcher.before("dispatch", FD, function (args) {
+        try {
+          var a = args[0];
+          if (!a || typeof a.type !== "string" || !FLUX_RE.test(a.type)) return;
+          fluxSeen[a.type] = (fluxSeen[a.type] || 0) + 1;
+          if (fluxSeen[a.type] <= 3) add("evento " + a.type + " " + shape(a, 3));
+        } catch (e) {}
+      }));
+      add("eventos: escuchando");
+    } catch (e) { add("eventos: " + e); }
+  }
+
+  // Envuelve todas las funciones de los módulos de subida/adjuntos para ver cuáles se llaman.
+  function hookUploadModules() {
+    var count = 0;
+    try {
+      vendetta.metro.findAll(function (m) {
+        try {
+          if (count >= 15 || !m || typeof m !== "object") return false;
+          var keys = Object.keys(m);
+          var fnKeys = keys.filter(function (k) { return typeof m[k] === "function" && /upload|attach|addFile|pick/i.test(k) && !/profil|scale/i.test(k); });
+          if (!fnKeys.length) return false;
+          count++;
+          add("módulo vigilado: " + fnKeys.slice(0, 12).join(", "));
+          fnKeys.slice(0, 12).forEach(function (k) {
+            try {
+              unpatches.push(vendetta.patcher.before(k, m, function (args) {
+                add("== llamada a " + k + " ==");
+                for (var j = 0; j < args.length && j < 3; j++) add("arg" + j + " " + shape(args[j], 3));
+              }));
+            } catch (e) {}
+          });
+        } catch (e) {}
+        return false;
+      });
+    } catch (e) { add("vigilar: " + e); }
+  }
+
   function hookUploads() {
     var names = ["uploadLocalFiles", "CloudUpload", "addFiles", "addFile", "pickFiles", "promptToUpload"];
     for (var i = 0; i < names.length; i++) {
@@ -145,7 +207,10 @@
     try { add("Revenge " + shape(vendetta.version || "", 0)); } catch (e) {}
     scanNative();
     scanMetro();
+    scanNames();
+    hookFlux();
     hookUploads();
+    hookUploadModules();
     hookSheets();
     add("== listo: ahora toca el + y adjunta un audio ==");
   }
