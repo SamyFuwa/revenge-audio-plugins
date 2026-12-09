@@ -58,22 +58,26 @@
       var mod = vendetta.metro.findByProps("ActionSheetRow");
       ASR = mod && mod.ActionSheetRow;
     } catch (e) {}
-    if (ASR) {
-      var RN = vendetta.metro.common.ReactNative;
-      var tint;
-      try { tint = vendetta.ui.semanticColors.INTERACTIVE_NORMAL; } catch (e) {}
-      var style = { width: 24, height: 24, tintColor: tint };
-      return React.createElement(ASR, {
-        key: assetName,
-        label: label,
-        icon: React.createElement(ASR.Icon, {
-          source: icon,
-          IconComponent: function () {
-            return React.createElement(RN.Image, { resizeMode: "cover", style: style, source: icon });
-          }
-        }),
-        onPress: onPress
-      });
+    if (ASR && ASR.Icon) {
+      try {
+        var RN = vendetta.metro.common.ReactNative;
+        var tint;
+        try { tint = vendetta.ui.semanticColors.INTERACTIVE_NORMAL; } catch (e) {}
+        var style = { width: 24, height: 24, tintColor: tint };
+        return React.createElement(ASR, {
+          key: assetName,
+          label: label,
+          icon: React.createElement(ASR.Icon, {
+            source: icon,
+            IconComponent: function () {
+              return React.createElement(RN.Image, { resizeMode: "cover", style: style, source: icon });
+            }
+          }),
+          onPress: onPress
+        });
+      } catch (e) {
+        error("ActionSheetRow:", e);
+      }
     }
     var FormRow = vendetta.ui.components.Forms.FormRow;
     return React.createElement(FormRow, {
@@ -128,9 +132,14 @@
         if (!att || !component || typeof component.then !== "function") return;
         component.then(function (instance) {
           try {
-            var unpatch = vendetta.patcher.after("default", instance, function (_, tree) {
+            var unpatch = vendetta.patcher.after("default", instance, function (args, tree) {
               try {
                 React.useEffect(function () { return function () { unpatch(); }; }, []);
+                // Usa el mensaje de este render, no el del closure, por si el parche sigue vivo en otra hoja.
+                var props = args && args[0];
+                var current = (props && props.message) || message;
+                var shown = audioAttachment(current);
+                if (!shown) return tree;
                 var buttons = vendetta.utils.findInReactTree(tree, function (x) {
                   return x && x[0] && x[0].type && x[0].type.name === "ButtonRow";
                 });
@@ -140,8 +149,8 @@
                   if (buttons[i] && (buttons[i].key === "ic_download_24px" || buttons[i].key === "copy")) already = true;
                 }
                 if (already) return tree;
-                buttons.push(makeRow(React, "Descargar audio", "ic_download_24px", onDownload(att)));
-                buttons.push(makeRow(React, "Copiar enlace del audio", "copy", onCopy(att)));
+                buttons.push(makeRow(React, "Descargar audio", "ic_download_24px", onDownload(shown)));
+                buttons.push(makeRow(React, "Copiar enlace del audio", "copy", onCopy(shown)));
               } catch (e) {
                 error("menú:", e);
               }

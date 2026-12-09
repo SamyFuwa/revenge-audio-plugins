@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { injectVoiceFlags, isAudioName, voiceName, DEFAULT_DURATION } = require("../plugins/audio-as-voice/index.js");
+const { injectVoiceFlags, isAudioName, voiceName, channelIdFromUrl, voiceAllowed, DEFAULT_DURATION } = require("../plugins/audio-as-voice/index.js");
 
 const meta = () => new Map([["a.mp3", { duration: 12.5, waveform: "QUJD" }]]);
 const body = (extra) =>
@@ -66,10 +66,10 @@ test("interruptor desactivado no se toca", () => {
 });
 
 test("isAudioName", () => {
-  for (const n of ["a.ogg", "a.OPUS", "x.mp3", "x.m4a", "x.wav", "x.aac", "x.flac", "x.amr", "x.3gp"]) {
+  for (const n of ["a.ogg", "a.OPUS", "x.mp3", "x.m4a", "x.wav", "x.aac", "x.flac", "x.amr"]) {
     assert.strictEqual(isAudioName(n), true, n);
   }
-  for (const n of ["foto.png", "mp3", "a.mp3.txt", "", undefined, null]) {
+  for (const n of ["video.3gp", "foto.png", "mp3", "a.mp3.txt", "", undefined, null]) {
     assert.strictEqual(isAudioName(n), false, String(n));
   }
 });
@@ -82,4 +82,47 @@ test("voiceName mantiene la extension", () => {
 
 test("voiceName convierte .opus en .ogg", () => {
   assert.strictEqual(voiceName("PTT-2026.opus"), "voice-message.ogg");
+});
+
+test("contenido solo con espacios se vacia", () => {
+  const out = JSON.parse(injectVoiceFlags(body({ content: " \n\t " }), meta(), true));
+  assert.ok(out.flags & 8192);
+  assert.strictEqual(out.content, "");
+});
+
+test("channelIdFromUrl", () => {
+  assert.strictEqual(channelIdFromUrl("https://discord.com/api/v9/channels/123456/messages"), "123456");
+  assert.strictEqual(channelIdFromUrl("/api/v9/channels/42/messages?x=1"), "42");
+  for (const u of ["https://discord.com/api/v9/users/@me", "", undefined, null, 5]) {
+    assert.strictEqual(channelIdFromUrl(u), null, String(u));
+  }
+});
+
+const chStore = (ch) => ({ getChannel: () => ch });
+const permStore = (v) => ({ can: () => v });
+
+test("voiceAllowed: sin permiso en servidor es false", () => {
+  assert.strictEqual(voiceAllowed("1", chStore({ id: "1", guild_id: "9" }), permStore(false)), false);
+});
+
+test("voiceAllowed: con permiso en servidor es true", () => {
+  assert.strictEqual(voiceAllowed("1", chStore({ id: "1", guild_id: "9" }), permStore(true)), true);
+});
+
+test("voiceAllowed: MD (sin guild_id) es true", () => {
+  assert.strictEqual(voiceAllowed("1", chStore({ id: "1" }), permStore(false)), true);
+});
+
+test("voiceAllowed: si algo falla es true", () => {
+  assert.strictEqual(voiceAllowed(null, chStore({ guild_id: "9" }), permStore(false)), true);
+  assert.strictEqual(voiceAllowed("1", null, permStore(false)), true);
+  assert.strictEqual(voiceAllowed("1", chStore(null), permStore(false)), true);
+  assert.strictEqual(voiceAllowed("1", chStore({ guild_id: "9" }), { can: () => { throw new Error("x"); } }), true);
+  assert.strictEqual(voiceAllowed("1", { getChannel: () => { throw new Error("x"); } }, permStore(false)), true);
+});
+
+test("voiceAllowed: pasa el permiso 1<<46 como BigInt", () => {
+  let seen;
+  voiceAllowed("1", chStore({ guild_id: "9" }), { can: (p) => { seen = p; return true; } });
+  assert.strictEqual(seen, 1n << 46n);
 });

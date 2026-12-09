@@ -6,6 +6,8 @@ Dos plugins para [Revenge](https://github.com/revenge-mod) (cliente modificado d
 
 Adjunta un solo audio sin escribir texto y se envía como una nota de voz real (archivo `voice-message.<ext>`). Si escribes texto, se manda como archivo normal. Se puede activar o desactivar con el interruptor en los ajustes del plugin.
 
+En canales sin permiso de notas de voz el audio se manda como archivo normal.
+
 Aviso: los audios que no son Ogg Opus no se escuchan en iPhone.
 
 ## Descargar Audio

@@ -158,7 +158,7 @@
 
   // --- Marcado del mensaje como nota de voz (puro, testeable en Node) ---
   var VOICE_FLAG = 8192; // 1 << 13
-  var AUDIO_RE = /\.(ogg|opus|mp3|m4a|wav|aac|flac|amr|3gp)$/i;
+  var AUDIO_RE = /\.(ogg|opus|mp3|m4a|wav|aac|flac|amr)$/i;
 
   // Forma de onda genérica (64 bins) para cuando no se pudo leer el archivo.
   var DEFAULT_WAVEFORM = (function () {
@@ -192,6 +192,7 @@
       var atts = body.attachments;
       if (!Array.isArray(atts) || atts.length !== 1) return null;
       if (body.content && String(body.content).trim() !== "") return null;
+      if (typeof body.content === "string" && body.content !== "") body.content = "";
       var att = atts[0];
       if (!att || typeof att !== "object" || !isAudioName(att.filename)) return null;
 
@@ -212,8 +213,37 @@
     }
   }
 
+  // --- Permiso "Enviar notas de voz" (puro, testeable en Node) ---
+  function channelIdFromUrl(url) {
+    if (typeof url !== "string") return null;
+    var m = /\/channels\/(\d+)\/messages(\?.*)?$/.exec(url);
+    return m ? m[1] : null;
+  }
+
+  // SEND_VOICE_MESSAGES = 1 << 46. Se construye en tiempo de ejecución (sin literal BigInt).
+  function voicePermission() {
+    if (typeof BigInt !== "function") return null;
+    return BigInt(1) << BigInt(46);
+  }
+
+  // false solo si se sabe seguro que falta el permiso; ante cualquier duda, true.
+  function voiceAllowed(channelId, channelStore, permissionStore) {
+    try {
+      if (!channelId || !channelStore || !permissionStore) return true;
+      var channel = channelStore.getChannel(channelId);
+      if (!channel || !channel.guild_id) return true;
+      var perm = voicePermission();
+      if (perm === null) return true;
+      return permissionStore.can(perm, channel) !== false;
+    } catch (e) {
+      return true;
+    }
+  }
+
   // --- Runtime de Revenge (solo dentro de funciones: `vendetta` no existe en Node) ---
   var MAX_META = 20;
+  var MAX_READ_BYTES = 25 * 1024 * 1024;
+  var active = false;
   var metaByName = new Map();
   var unpatches = [];
 
@@ -236,6 +266,14 @@
     while (metaByName.size > MAX_META) metaByName["delete"](metaByName.keys().next().value);
   }
 
+  function knownSize(item) {
+    var c = [item.size, item.file && item.file.size, item.fileSize];
+    for (var i = 0; i < c.length; i++) {
+      if (typeof c[i] === "number" && isFinite(c[i]) && c[i] >= 0) return c[i];
+    }
+    return null;
+  }
+
   // Lee el archivo local y guarda {duration, waveform}. Si algo falla, no guarda nada.
   function collectMeta(item, readFetch) {
     if (!item || typeof item !== "object") return;
@@ -243,6 +281,8 @@
     if (!isAudioName(name)) return;
     var uri = item.uri || item.originalUri;
     if (typeof uri !== "string" || !uri) return;
+    var size = knownSize(item);
+    if (size !== null && size > MAX_READ_BYTES) return;
     try {
       Promise.resolve(readFetch(uri))
         .then(function (r) { return r.arrayBuffer(); })
@@ -282,8 +322,22 @@
     return typeof url === "string" && /\/channels\/\d+\/messages(\?.*)?$/.test(url);
   }
 
-  function rewrite(body) {
-    return injectVoiceFlags(body, metaByName, isEnabled());
+  function canSendVoice(url) {
+    var cs, ps;
+    try {
+      cs = vendetta.metro.findByStoreName("ChannelStore");
+      ps = vendetta.metro.findByStoreName("PermissionStore");
+    } catch (e) {
+      return true;
+    }
+    return voiceAllowed(channelIdFromUrl(url), cs, ps);
+  }
+
+  // Solo se consultan los permisos si el mensaje se iba a marcar; sin permiso se manda tal cual.
+  function rewrite(body, url) {
+    var nb = injectVoiceFlags(body, metaByName, isEnabled());
+    if (nb && !canSendVoice(url)) return null;
+    return nb;
   }
 
   function patchFetch() {
@@ -291,10 +345,11 @@
     if (typeof orig !== "function") return orig;
     globalThis.fetch = function (input, init) {
       try {
+        if (!active) return orig.call(this, input, init);
         var url = typeof input === "string" ? input : input && input.url;
         var method = (init && init.method) || (input && typeof input === "object" && input.method) || "GET";
         if (init && typeof init.body === "string" && String(method).toUpperCase() === "POST" && isMessagesUrl(url)) {
-          var nb = rewrite(init.body);
+          var nb = rewrite(init.body, url);
           if (nb) init = Object.assign({}, init, { body: nb });
         }
       } catch (e) {
@@ -316,8 +371,8 @@
     };
     proto.send = function (body) {
       try {
-        if (typeof body === "string" && String(this.__aav_method).toUpperCase() === "POST" && isMessagesUrl(this.__aav_url)) {
-          var nb = rewrite(body);
+        if (active && typeof body === "string" && String(this.__aav_method).toUpperCase() === "POST" && isMessagesUrl(this.__aav_url)) {
+          var nb = rewrite(body, this.__aav_url);
           if (nb) return origSend.call(this, nb);
         }
       } catch (e) {
@@ -329,6 +384,7 @@
   }
 
   function onLoad() {
+    active = true;
     try {
       var storage = vendetta.plugin.storage;
       if (storage.enabled === undefined || storage.enabled === null) storage.enabled = true;
@@ -345,6 +401,7 @@
   }
 
   function onUnload() {
+    active = false;
     while (unpatches.length) {
       try { unpatches.pop()(); } catch (e) {}
     }
@@ -385,6 +442,8 @@
     isAudioName: isAudioName,
     voiceName: voiceName,
     injectVoiceFlags: injectVoiceFlags,
+    channelIdFromUrl: channelIdFromUrl,
+    voiceAllowed: voiceAllowed,
     onLoad: onLoad,
     onUnload: onUnload,
     settings: Settings
