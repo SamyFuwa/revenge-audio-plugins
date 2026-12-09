@@ -1,0 +1,326 @@
+{
+  "name": "FuwaTalk",
+  "description": "Rosa, lavanda y celeste sobre morado noche, con la estética de FuwaTalk VR.",
+  "authors": [
+    {
+      "name": "SamyFuwa",
+      "id": "0"
+    }
+  ],
+  "spec": 2,
+  "semanticColors": {
+    "BACKGROUND_PRIMARY": [
+      "#1B1433"
+    ],
+    "BACKGROUND_SECONDARY": [
+      "#2A2049"
+    ],
+    "BACKGROUND_SECONDARY_ALT": [
+      "#372B5E"
+    ],
+    "BACKGROUND_TERTIARY": [
+      "#140F28"
+    ],
+    "BACKGROUND_ACCENT": [
+      "#51417F"
+    ],
+    "BACKGROUND_FLOATING": [
+      "#2A2049"
+    ],
+    "BACKGROUND_NESTED_FLOATING": [
+      "#372B5E"
+    ],
+    "BACKGROUND_MOBILE_PRIMARY": [
+      "#1B1433"
+    ],
+    "BACKGROUND_MOBILE_SECONDARY": [
+      "#2A2049"
+    ],
+    "BACKGROUND_MODIFIER_HOVER": [
+      "#A99BFF1F"
+    ],
+    "BACKGROUND_MODIFIER_ACTIVE": [
+      "#A99BFF33"
+    ],
+    "BACKGROUND_MODIFIER_SELECTED": [
+      "#A99BFF42"
+    ],
+    "BACKGROUND_MODIFIER_ACCENT": [
+      "#51417F99"
+    ],
+    "CHAT_BACKGROUND": [
+      "#1B1433"
+    ],
+    "CHAT_BORDER": [
+      "#51417F"
+    ],
+    "CHAT_INPUT_CONTAINER_BACKGROUND": [
+      "#1B1433"
+    ],
+    "CHANNELTEXTAREA_BACKGROUND": [
+      "#372B5E"
+    ],
+    "INPUT_BACKGROUND": [
+      "#372B5E"
+    ],
+    "MODAL_BACKGROUND": [
+      "#1B1433"
+    ],
+    "MODAL_FOOTER_BACKGROUND": [
+      "#2A2049"
+    ],
+    "ACTIVITY_CARD_BACKGROUND": [
+      "#372B5E"
+    ],
+    "REDESIGN_ACTIVITY_CARD_BACKGROUND": [
+      "#372B5E"
+    ],
+    "CARD_PRIMARY_BG": [
+      "#2A2049"
+    ],
+    "CARD_SECONDARY_BG": [
+      "#372B5E"
+    ],
+    "DEPRECATED_CARD_BG": [
+      "#372B5E99"
+    ],
+    "DEPRECATED_CARD_EDITABLE_BG": [
+      "#372B5E4C"
+    ],
+    "DEPRECATED_STORE_BG": [
+      "#1B1433"
+    ],
+    "DEPRECATED_TEXT_INPUT_BG": [
+      "#372B5E"
+    ],
+    "DEPRECATED_TEXT_INPUT_PREFIX": [
+      "#F8F4FF"
+    ],
+    "SPOILER_HIDDEN_BACKGROUND": [
+      "#372B5E"
+    ],
+    "SPOILER_REVEALED_BACKGROUND": [
+      "#2A2049"
+    ],
+    "FORUM_POST_TAG_BACKGROUND": [
+      "#372B5EE6"
+    ],
+    "FORUM_POST_EXTRA_MEDIA_COUNT_CONTAINER_BACKGROUND": [
+      "#372B5ECC"
+    ],
+    "DISPLAY_BANNER_OVERFLOW_BACKGROUND": [
+      "#372B5E80"
+    ],
+    "USER_PROFILE_HEADER_OVERFLOW_BACKGROUND": [
+      "#372B5E80"
+    ],
+    "BUG_REPORTER_MODAL_SUBMITTING_BACKGROUND": [
+      "#1B143399"
+    ],
+    "TEXT_NORMAL": [
+      "#F8F4FF"
+    ],
+    "TEXT_MUTED": [
+      "#C0B4E2"
+    ],
+    "TEXT_LINK": [
+      "#6FD3FF"
+    ],
+    "TEXT_BRAND": [
+      "#FF9CCB"
+    ],
+    "TEXT_POSITIVE": [
+      "#82EBB9"
+    ],
+    "TEXT_WARNING": [
+      "#FFD27F"
+    ],
+    "TEXT_DANGER": [
+      "#FF86A6"
+    ],
+    "HEADER_PRIMARY": [
+      "#F8F4FF"
+    ],
+    "HEADER_SECONDARY": [
+      "#C0B4E2"
+    ],
+    "CHANNELS_DEFAULT": [
+      "#C0B4E2"
+    ],
+    "CHANNEL_ICON": [
+      "#C0B4E2"
+    ],
+    "CHANNEL_TEXT_AREA_PLACEHOLDER": [
+      "#8E84AE"
+    ],
+    "INPUT_PLACEHOLDER_TEXT": [
+      "#8E84AE"
+    ],
+    "INTERACTIVE_NORMAL": [
+      "#C0B4E2"
+    ],
+    "INTERACTIVE_HOVER": [
+      "#F8F4FF"
+    ],
+    "INTERACTIVE_ACTIVE": [
+      "#FFFFFF"
+    ],
+    "INTERACTIVE_MUTED": [
+      "#51417F"
+    ],
+    "CONTROL_BRAND_FOREGROUND": [
+      "#A99BFF"
+    ],
+    "CONTROL_BRAND_FOREGROUND_NEW": [
+      "#A99BFF"
+    ],
+    "MENTION_BACKGROUND": [
+      "#FF9CCB1F"
+    ],
+    "MENTION_FOREGROUND": [
+      "#FF9CCB"
+    ],
+    "STATUS_POSITIVE": [
+      "#82EBB9"
+    ],
+    "STATUS_POSITIVE_BACKGROUND": [
+      "#82EBB9"
+    ],
+    "STATUS_WARNING": [
+      "#FFD27F"
+    ],
+    "STATUS_WARNING_BACKGROUND": [
+      "#FFD27F"
+    ],
+    "STATUS_DANGER": [
+      "#FF86A6"
+    ],
+    "STATUS_DANGER_BACKGROUND": [
+      "#FF86A6"
+    ],
+    "BUTTON_SECONDARY_BACKGROUND": [
+      "#372B5E"
+    ],
+    "BUTTON_SECONDARY_BACKGROUND_HOVER": [
+      "#453674"
+    ],
+    "BUTTON_SECONDARY_BACKGROUND_ACTIVE": [
+      "#51417F"
+    ],
+    "BUTTON_SECONDARY_BACKGROUND_DISABLED": [
+      "#372B5E"
+    ],
+    "BUTTON_OUTLINE_BRAND_BORDER": [
+      "#A99BFF"
+    ],
+    "BUTTON_OUTLINE_BRAND_BORDER_HOVER": [
+      "#FF9CCB"
+    ],
+    "BUTTON_OUTLINE_BRAND_BORDER_ACTIVE": [
+      "#FF9CCB"
+    ],
+    "BUTTON_OUTLINE_BRAND_BACKGROUND_HOVER": [
+      "#A99BFF33"
+    ],
+    "BUTTON_OUTLINE_BRAND_BACKGROUND_ACTIVE": [
+      "#FF9CCB4C"
+    ],
+    "BUTTON_OUTLINE_BRAND_TEXT": [
+      "#F8F4FF"
+    ],
+    "BUTTON_OUTLINE_PRIMARY_BACKGROUND": [
+      "#FFFFFF00"
+    ],
+    "BUTTON_OUTLINE_PRIMARY_BACKGROUND_HOVER": [
+      "#372B5E"
+    ],
+    "BUTTON_OUTLINE_PRIMARY_BACKGROUND_ACTIVE": [
+      "#51417F"
+    ],
+    "BUTTON_OUTLINE_PRIMARY_BORDER": [
+      "#51417F"
+    ],
+    "BUTTON_OUTLINE_PRIMARY_BORDER_HOVER": [
+      "#FF9CCB"
+    ],
+    "BUTTON_OUTLINE_PRIMARY_BORDER_ACTIVE": [
+      "#6FD3FF"
+    ],
+    "SCROLLBAR_THIN_THUMB": [
+      "#A99BFF"
+    ],
+    "SCROLLBAR_AUTO_THUMB": [
+      "#A99BFF"
+    ],
+    "SCROLLBAR_AUTO_TRACK": [
+      "#FFFFFF00"
+    ],
+    "HOME_BACKGROUND": [
+      "#140F28"
+    ]
+  },
+  "rawColors": {
+    "PRIMARY_100": "#F8F4FF",
+    "PRIMARY_130": "#ECE6FF",
+    "PRIMARY_160": "#DDD3F5",
+    "PRIMARY_200": "#C0B4E2",
+    "PRIMARY_230": "#A99CCB",
+    "PRIMARY_300": "#8F82B8",
+    "PRIMARY_330": "#7A6CA6",
+    "PRIMARY_360": "#665893",
+    "PRIMARY_400": "#51417F",
+    "PRIMARY_430": "#493A73",
+    "PRIMARY_460": "#423468",
+    "PRIMARY_500": "#3C2F63",
+    "PRIMARY_530": "#372B5E",
+    "PRIMARY_560": "#302556",
+    "PRIMARY_600": "#2A2049",
+    "PRIMARY_630": "#231A40",
+    "PRIMARY_660": "#1B1433",
+    "PRIMARY_700": "#17112D",
+    "PRIMARY_730": "#140F28",
+    "PRIMARY_760": "#100C21",
+    "PRIMARY_800": "#0D0A1B",
+    "PRIMARY_830": "#0A0815",
+    "PRIMARY_860": "#07050F",
+    "PRIMARY_900": "#040309",
+    "RED_400": "#FF86A6",
+    "RED_500": "#F2708F",
+    "GREEN_360": "#82EBB9",
+    "GREEN_400": "#6FDCA8",
+    "YELLOW_300": "#FFD27F",
+    "BLUE_345": "#6FD3FF",
+    "BLUE_400": "#6FD3FF",
+    "BRAND_100": "#F2F0FF",
+    "BRAND_130": "#EDEAFF",
+    "BRAND_160": "#E7E3FF",
+    "BRAND_200": "#E0DBFF",
+    "BRAND_230": "#DAD4FF",
+    "BRAND_260": "#D5CEFF",
+    "BRAND_300": "#CEC6FF",
+    "BRAND_330": "#C8BFFF",
+    "BRAND_345": "#C5BCFF",
+    "BRAND_360": "#C3B9FF",
+    "BRAND_400": "#BBB0FF",
+    "BRAND_430": "#B6AAFF",
+    "BRAND_460": "#B0A4FF",
+    "BRAND_500": "#A99BFF",
+    "BRAND_530": "#9D90EE",
+    "BRAND_560": "#9185DC",
+    "BRAND_600": "#8276C5",
+    "BRAND_630": "#766BB4",
+    "BRAND_660": "#6A60A2",
+    "BRAND_700": "#5A518B",
+    "BRAND_730": "#4E467A",
+    "BRAND_760": "#423B68",
+    "BRAND_800": "#322C51",
+    "BRAND_830": "#272140",
+    "BRAND_860": "#1B162E",
+    "BRAND_900": "#0B0717"
+  },
+  "background": {
+    "url": "https://samyfuwa.github.io/revenge-audio-plugins/themes/fuwatalk/background.png",
+    "blur": 0,
+    "alpha": 0.9
+  }
+}

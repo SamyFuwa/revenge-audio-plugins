@@ -21,6 +21,16 @@ Ajustes → Revenge → Plugins → **+** → pega la URL:
 - Audio como Nota de Voz: `https://samyfuwa.github.io/revenge-audio-plugins/plugins/audio-as-voice/`
 - Descargar Audio: `https://samyfuwa.github.io/revenge-audio-plugins/plugins/download-audio/`
 
+## Theme FuwaTalk
+
+Theme con la estética de FuwaTalk VR: rosa, lavanda y celeste sobre morado noche, con el mismo fondo degradado.
+
+Ajustes → Revenge → Themes → **+** → pega la URL:
+
+- `https://samyfuwa.github.io/revenge-audio-plugins/themes/fuwatalk/theme.json`
+
+Se genera con `python tools/make-fuwatalk-theme.py` (necesita Pillow).
+
 ## Desarrollo
 
 - `npm test` ejecuta los tests.

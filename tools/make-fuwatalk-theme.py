@@ -1,0 +1,219 @@
+"""Genera themes/fuwatalk/theme.json y su fondo con la paleta de FuwaTalk.
+
+Uso: python tools/make-fuwatalk-theme.py
+Paleta copiada de VRCTranslator/vrct/ui/theme.py (rosa, lavanda y celeste sobre morado noche).
+"""
+
+import json
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "themes" / "fuwatalk"
+BASE_URL = "https://samyfuwa.github.io/revenge-audio-plugins/themes/fuwatalk/"
+
+PINK = "#FF9CCB"
+LAVENDER = "#A99BFF"
+SKY = "#6FD3FF"
+INK = "#2B1B57"
+ACCENT = "#C3A6FF"
+BG = "#1B1433"
+PANEL = "#2A2049"
+PANEL2 = "#372B5E"
+BORDER = "#51417F"
+TEXT = "#F8F4FF"
+MUTED = "#C0B4E2"
+DANGER = "#FF86A6"
+OK = "#82EBB9"
+WARN = "#FFD27F"
+DEEP = "#140F28"  # algo más oscuro que BG, para la barra de servidores
+
+
+def rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def mix(a, b, t):
+    ra, rb = rgb(a), rgb(b)
+    return "#%02X%02X%02X" % tuple(round(x + (y - x) * t) for x, y in zip(ra, rb))
+
+
+def alpha(h, a):
+    return h + "%02X" % round(a * 255)
+
+
+def brand_ramp():
+    """Escala BRAND_100..900 centrada en la lavanda: claro hacia blanco, oscuro hacia INK."""
+    steps = [100, 130, 160, 200, 230, 260, 300, 330, 345, 360, 400, 430, 460, 500,
+             530, 560, 600, 630, 660, 700, 730, 760, 800, 830, 860, 900]
+    ramp = {}
+    for s in steps:
+        if s <= 500:
+            ramp["BRAND_%d" % s] = mix("#FFFFFF", LAVENDER, (s - 100) / 400 * 0.85 + 0.15)
+        else:
+            ramp["BRAND_%d" % s] = mix(LAVENDER, "#0B0717", (s - 500) / 400)
+    return ramp
+
+
+def semantic():
+    s = {
+        "BACKGROUND_PRIMARY": BG,
+        "BACKGROUND_SECONDARY": PANEL,
+        "BACKGROUND_SECONDARY_ALT": PANEL2,
+        "BACKGROUND_TERTIARY": DEEP,
+        "BACKGROUND_ACCENT": BORDER,
+        "BACKGROUND_FLOATING": PANEL,
+        "BACKGROUND_NESTED_FLOATING": PANEL2,
+        "BACKGROUND_MOBILE_PRIMARY": BG,
+        "BACKGROUND_MOBILE_SECONDARY": PANEL,
+        "BACKGROUND_MODIFIER_HOVER": alpha(LAVENDER, 0.12),
+        "BACKGROUND_MODIFIER_ACTIVE": alpha(LAVENDER, 0.20),
+        "BACKGROUND_MODIFIER_SELECTED": alpha(LAVENDER, 0.26),
+        "BACKGROUND_MODIFIER_ACCENT": alpha(BORDER, 0.6),
+        "CHAT_BACKGROUND": BG,
+        "CHAT_BORDER": BORDER,
+        "CHAT_INPUT_CONTAINER_BACKGROUND": BG,
+        "CHANNELTEXTAREA_BACKGROUND": PANEL2,
+        "INPUT_BACKGROUND": PANEL2,
+        "MODAL_BACKGROUND": BG,
+        "MODAL_FOOTER_BACKGROUND": PANEL,
+        "ACTIVITY_CARD_BACKGROUND": PANEL2,
+        "REDESIGN_ACTIVITY_CARD_BACKGROUND": PANEL2,
+        "CARD_PRIMARY_BG": PANEL,
+        "CARD_SECONDARY_BG": PANEL2,
+        "DEPRECATED_CARD_BG": alpha(PANEL2, 0.6),
+        "DEPRECATED_CARD_EDITABLE_BG": alpha(PANEL2, 0.3),
+        "DEPRECATED_STORE_BG": BG,
+        "DEPRECATED_TEXT_INPUT_BG": PANEL2,
+        "DEPRECATED_TEXT_INPUT_PREFIX": TEXT,
+        "SPOILER_HIDDEN_BACKGROUND": PANEL2,
+        "SPOILER_REVEALED_BACKGROUND": PANEL,
+        "FORUM_POST_TAG_BACKGROUND": alpha(PANEL2, 0.9),
+        "FORUM_POST_EXTRA_MEDIA_COUNT_CONTAINER_BACKGROUND": alpha(PANEL2, 0.8),
+        "DISPLAY_BANNER_OVERFLOW_BACKGROUND": alpha(PANEL2, 0.5),
+        "USER_PROFILE_HEADER_OVERFLOW_BACKGROUND": alpha(PANEL2, 0.5),
+        "BUG_REPORTER_MODAL_SUBMITTING_BACKGROUND": alpha(BG, 0.6),
+        "TEXT_NORMAL": TEXT,
+        "TEXT_MUTED": MUTED,
+        "TEXT_LINK": SKY,
+        "TEXT_BRAND": PINK,
+        "TEXT_POSITIVE": OK,
+        "TEXT_WARNING": WARN,
+        "TEXT_DANGER": DANGER,
+        "HEADER_PRIMARY": TEXT,
+        "HEADER_SECONDARY": MUTED,
+        "CHANNELS_DEFAULT": MUTED,
+        "CHANNEL_ICON": MUTED,
+        "CHANNEL_TEXT_AREA_PLACEHOLDER": mix(MUTED, BG, 0.3),
+        "INPUT_PLACEHOLDER_TEXT": mix(MUTED, BG, 0.3),
+        "INTERACTIVE_NORMAL": MUTED,
+        "INTERACTIVE_HOVER": TEXT,
+        "INTERACTIVE_ACTIVE": "#FFFFFF",
+        "INTERACTIVE_MUTED": BORDER,
+        "CONTROL_BRAND_FOREGROUND": LAVENDER,
+        "CONTROL_BRAND_FOREGROUND_NEW": LAVENDER,
+        "MENTION_BACKGROUND": alpha(PINK, 0.12),
+        "MENTION_FOREGROUND": PINK,
+        "STATUS_POSITIVE": OK,
+        "STATUS_POSITIVE_BACKGROUND": OK,
+        "STATUS_WARNING": WARN,
+        "STATUS_WARNING_BACKGROUND": WARN,
+        "STATUS_DANGER": DANGER,
+        "STATUS_DANGER_BACKGROUND": DANGER,
+        "BUTTON_SECONDARY_BACKGROUND": PANEL2,
+        "BUTTON_SECONDARY_BACKGROUND_HOVER": "#453674",
+        "BUTTON_SECONDARY_BACKGROUND_ACTIVE": BORDER,
+        "BUTTON_SECONDARY_BACKGROUND_DISABLED": PANEL2,
+        "BUTTON_OUTLINE_BRAND_BORDER": LAVENDER,
+        "BUTTON_OUTLINE_BRAND_BORDER_HOVER": PINK,
+        "BUTTON_OUTLINE_BRAND_BORDER_ACTIVE": PINK,
+        "BUTTON_OUTLINE_BRAND_BACKGROUND_HOVER": alpha(LAVENDER, 0.2),
+        "BUTTON_OUTLINE_BRAND_BACKGROUND_ACTIVE": alpha(PINK, 0.3),
+        "BUTTON_OUTLINE_BRAND_TEXT": TEXT,
+        "BUTTON_OUTLINE_PRIMARY_BACKGROUND": "#FFFFFF00",
+        "BUTTON_OUTLINE_PRIMARY_BACKGROUND_HOVER": PANEL2,
+        "BUTTON_OUTLINE_PRIMARY_BACKGROUND_ACTIVE": BORDER,
+        "BUTTON_OUTLINE_PRIMARY_BORDER": BORDER,
+        "BUTTON_OUTLINE_PRIMARY_BORDER_HOVER": PINK,
+        "BUTTON_OUTLINE_PRIMARY_BORDER_ACTIVE": SKY,
+        "SCROLLBAR_THIN_THUMB": LAVENDER,
+        "SCROLLBAR_AUTO_THUMB": LAVENDER,
+        "SCROLLBAR_AUTO_TRACK": "#FFFFFF00",
+        "HOME_BACKGROUND": DEEP,
+    }
+    return {k: [v] for k, v in s.items()}
+
+
+def raw():
+    r = {
+        "PRIMARY_100": TEXT,
+        "PRIMARY_130": "#ECE6FF",
+        "PRIMARY_160": "#DDD3F5",
+        "PRIMARY_200": MUTED,
+        "PRIMARY_230": "#A99CCB",
+        "PRIMARY_300": "#8F82B8",
+        "PRIMARY_330": "#7A6CA6",
+        "PRIMARY_360": "#665893",
+        "PRIMARY_400": BORDER,
+        "PRIMARY_430": "#493A73",
+        "PRIMARY_460": "#423468",
+        "PRIMARY_500": "#3C2F63",
+        "PRIMARY_530": PANEL2,
+        "PRIMARY_560": "#302556",
+        "PRIMARY_600": PANEL,
+        "PRIMARY_630": "#231A40",
+        "PRIMARY_660": BG,
+        "PRIMARY_700": "#17112D",
+        "PRIMARY_730": DEEP,
+        "PRIMARY_760": "#100C21",
+        "PRIMARY_800": "#0D0A1B",
+        "PRIMARY_830": "#0A0815",
+        "PRIMARY_860": "#07050F",
+        "PRIMARY_900": "#040309",
+        "RED_400": DANGER,
+        "RED_500": "#F2708F",
+        "GREEN_360": OK,
+        "GREEN_400": "#6FDCA8",
+        "YELLOW_300": WARN,
+        "BLUE_345": SKY,
+        "BLUE_400": SKY,
+    }
+    r.update(brand_ramp())
+    return r
+
+
+def background():
+    """Degradado diagonal como el fondo de FuwaTalk: #2B1A45 → BG → #152743."""
+    w, h = 540, 1170
+    img = Image.new("RGB", (w, h))
+    px = img.load()
+    stops = [(0.0, rgb("#2B1A45")), (0.5, rgb(BG)), (1.0, rgb("#152743"))]
+    for y in range(h):
+        for x in range(w):
+            t = (x / w + y / h) / 2
+            (t0, c0), (t1, c1) = (stops[0], stops[1]) if t <= 0.5 else (stops[1], stops[2])
+            u = (t - t0) / (t1 - t0)
+            px[x, y] = tuple(round(a + (b - a) * u) for a, b in zip(c0, c1))
+    return img
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    background().save(OUT / "background.png", optimize=True)
+    theme = {
+        "name": "FuwaTalk",
+        "description": "Rosa, lavanda y celeste sobre morado noche, con la estética de FuwaTalk VR.",
+        "authors": [{"name": "SamyFuwa", "id": "0"}],
+        "spec": 2,
+        "semanticColors": semantic(),
+        "rawColors": raw(),
+        "background": {"url": BASE_URL + "background.png", "blur": 0, "alpha": 0.9},
+    }
+    (OUT / "theme.json").write_text(json.dumps(theme, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    print("ok", OUT)
+
+
+if __name__ == "__main__":
+    main()
