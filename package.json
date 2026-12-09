@@ -1,1 +1,1 @@
-{"private":true,"scripts":{"test":"node --test tests/"}}
+{"private":true,"scripts":{"test":"node --test tests/","hash":"node tools/update-hashes.mjs"}}
