@@ -1,0 +1,8 @@
+{
+  "name": "Descargar Audio",
+  "description": "Añade «Descargar audio» y «Copiar enlace del audio» al menú de pulsación larga de los mensajes con audio o nota de voz.",
+  "authors": [{ "name": "SamyFuwa", "id": "0" }],
+  "main": "index.js",
+  "vendetta": { "icon": "ic_download_24px" },
+  "hash": ""
+}
